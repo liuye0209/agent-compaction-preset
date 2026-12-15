@@ -9,11 +9,10 @@
 
 `agent-compaction-preset` 用一套共享策略，为多个命令行编程代理写入原生的上下文压缩设置。它不代理模型请求，不安装运行时插件，也不管理服务商账户或 API 密钥。它只修改目标压缩键，不会打印无关的配置值。它是一个零运行时依赖的 Node.js CLI（要求 Node.js 20 或更高版本），只修改这些代理已经在使用的配置文件。
 
-## 效果预览（待补充截图）
-
-> **建议补充的终端截图清单（`docs/screenshots/`）**：
-> - [ ] `cli-detect-plan.png`：运行 `node bin/agent-compact.mjs detect` 与 `plan` 的输出截图，展示各 Agent 的 `full` / `partial` 级别与拟修改项
-> - [ ] `cli-apply-verify.png`：运行 `apply --yes` 与 `verify` 的输出截图，展示备份生成与写入后校验结果
+<!-- 效果预览 — 建议补充的终端截图清单（docs/screenshots/）：
+- [ ] cli-detect-plan.png：运行 `node bin/agent-compact.mjs detect` 与 `plan` 的输出截图，展示各 Agent 的 `full` / `partial` 级别与拟修改项
+- [ ] cli-apply-verify.png：运行 `apply --yes` 与 `verify` 的输出截图，展示备份生成与写入后校验结果
+-->
 
 ## 核心痛点与特性
 

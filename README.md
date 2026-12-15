@@ -14,11 +14,10 @@ the targeted compaction keys and never prints unrelated configuration values.
 It is a zero-runtime-dependency Node.js CLI (Node.js 20 or newer) that edits the
 configuration files the agents already use.
 
-## Demo & Output Preview (Placeholder)
-
-> **Recommended Screenshots to Add (`docs/screenshots/`)**:
-> - [ ] `cli-detect-plan.png`: Terminal output of `node bin/agent-compact.mjs detect` and `plan` across detected agents showing `full` vs `partial` support badges
-> - [ ] `cli-apply-verify.png`: Terminal output of `apply --yes` and `verify` confirming backup creation and effective trigger/retention values
+<!-- Demo & Output Preview — Recommended Screenshots to Add (docs/screenshots/):
+- [ ] cli-detect-plan.png: Terminal output of `node bin/agent-compact.mjs detect` and `plan` across detected agents showing `full` vs `partial` support badges
+- [ ] cli-apply-verify.png: Terminal output of `apply --yes` and `verify` confirming backup creation and effective trigger/retention values
+-->
 
 ## Why & Key Features
 
