@@ -14,10 +14,72 @@ the targeted compaction keys and never prints unrelated configuration values.
 It is a zero-runtime-dependency Node.js CLI (Node.js 20 or newer) that edits the
 configuration files the agents already use.
 
-<!-- Demo & Output Preview — Recommended Screenshots to Add (docs/screenshots/):
-- [ ] cli-detect-plan.png: Terminal output of `node bin/agent-compact.mjs detect` and `plan` across detected agents showing `full` vs `partial` support badges
-- [ ] cli-apply-verify.png: Terminal output of `apply --yes` and `verify` confirming backup creation and effective trigger/retention values
--->
+## CLI Output Preview
+
+Actual output from running `plan` and `verify` against isolated agent configs (`--home <home>`):
+
+```text
+$ node bin/agent-compact.mjs plan --home <home>
+agent-compact 0.1.0
+Policy: context 200000, trigger 190000, keep 50000
+
+Plan:
+  OpenCode (opencode)
+    support: full
+    status: planned
+    config: <home>/.config/opencode/opencode.json
+    changes:
+      compaction.auto: (unset) -> true
+      compaction.keep.tokens: (unset) -> 50000
+      compaction.buffer: (unset) -> 10000
+    effective: trigger 190000, keep 50000
+  Codex CLI (codex)
+    support: partial
+    status: planned
+    config: <home>/.codex/config.toml
+    changes:
+      model_context_window: (unset) -> 200000
+      model_auto_compact_token_limit: (unset) -> 190000
+    effective: trigger 190000, keep N/A
+  Claude Code (claude)
+    support: partial
+    status: planned
+    config: <home>/.claude/settings.json
+    changes:
+      autoCompactEnabled: (unset) -> true
+      autoCompactWindow: (unset) -> 190000
+    effective: trigger 190000, keep N/A
+    warning: Could not determine the Claude Code version; autoCompactWindow requires 2.1.288 or newer, so both keys will be written.
+  Gemini CLI (gemini)
+    support: partial
+    status: planned
+    config: <home>/.gemini/settings.json
+    changes:
+      model.compressionThreshold: (unset) -> 0.95
+    effective: trigger 190000, keep N/A
+
+$ node bin/agent-compact.mjs verify --home <home>
+agent-compact 0.1.0
+Policy: context 200000, trigger 190000, keep 50000
+
+Verification:
+  OpenCode (opencode)
+    support: full
+    status: ok
+    effective: trigger 190000, keep 50000
+  Codex CLI (codex)
+    support: partial
+    status: ok
+    effective: trigger 190000, keep N/A
+  Claude Code (claude)
+    support: partial
+    status: ok
+    effective: trigger 190000, keep N/A
+  Gemini CLI (gemini)
+    support: partial
+    status: ok
+    effective: trigger 190000, keep N/A
+```
 
 ## Why & Key Features
 
