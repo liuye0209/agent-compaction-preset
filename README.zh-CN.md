@@ -1,6 +1,51 @@
+[English](./README.md) | 简体中文
+
 # agent-compaction-preset
 
+[![CI](https://github.com/liuye0209/agent-compaction-preset/actions/workflows/ci.yml/badge.svg)](https://github.com/liuye0209/agent-compaction-preset/actions/workflows/ci.yml)
+[![Node.js >=20](https://img.shields.io/badge/Node.js-%3E%3D20-339933?style=flat-square&logo=node.js&logoColor=white)](#9-开发和测试)
+[![Runtime Dependencies: Zero](https://img.shields.io/badge/Runtime_Deps-Zero-16A34A?style=flat-square)](#架构与工程决策)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](./LICENSE)
+
 `agent-compaction-preset` 用一套共享策略，为多个命令行编程代理写入原生的上下文压缩设置。它不代理模型请求，不安装运行时插件，也不管理服务商账户或 API 密钥。它只修改目标压缩键，不会打印无关的配置值。它是一个零运行时依赖的 Node.js CLI（要求 Node.js 20 或更高版本），只修改这些代理已经在使用的配置文件。
+
+## 效果预览（待补充截图）
+
+> **建议补充的终端截图清单（`docs/screenshots/`）**：
+> - [ ] `cli-detect-plan.png`：运行 `node bin/agent-compact.mjs detect` 与 `plan` 的输出截图，展示各 Agent 的 `full` / `partial` 级别与拟修改项
+> - [ ] `cli-apply-verify.png`：运行 `apply --yes` 与 `verify` 的输出截图，展示备份生成与写入后校验结果
+
+## 核心痛点与特性
+
+不同 CLI 编程代理的上下文压缩配置格式各异（JSON 缓冲量、YAML 阈值比例、TOML 绝对上限）且原生能力不一，手工在多个工具间同步容易配错甚至损坏现有配置。
+
+- **一套策略覆盖 6 大 Agent**：根据统一的 `--context` / `--trigger` / `--keep` 策略，自动推导出 OpenCode、DSH、Codex CLI、Claude Code、Gemini CLI 与 Qwen Code 的原生配置参数。
+- **诚实的能力契约（`full` 与 `partial`）**：对不支持原生保留量参数的代理明确报告 `N/A`，绝不伪造 50K 保留效果。
+- **全员成功或全员回滚**：写入前先完成全量计划校验与时间戳备份，写入后再逐项回读验证；任一步骤失败即自动回滚本次全部改动。
+- **零运行时依赖与跨平台 CI**：纯 Node.js 20+ ESM 实现，CI 在 Ubuntu / Windows / macOS × Node 20 / 22 / 24 矩阵上全量运行隔离测试。
+
+## 架构与工程决策
+
+```text
+agent-compaction-preset/
+├── bin/agent-compact.mjs   # CLI 入口与退出码契约（0 / 1 / 2）
+├── presets/default.json    # 共享默认策略（200K 窗口 / 190K 触发 / 50K 保留）
+├── lib/
+│   ├── cli.mjs             # 参数解析、交互确认与 --json 机器可读输出
+│   ├── policy.mjs          # 原生触发/保留参数推导与跨 Agent 边界校验
+│   ├── registry.mjs        # Agent 探测与支持级别编排
+│   ├── agents/             # 各 Agent 独立适配器（OpenCode / DSH / Codex / Claude / Gemini / Qwen）
+│   ├── formats.mjs         # JSON / TOML / YAML 定向解析，不破坏无关字段
+│   ├── merge/              # 定点配置合并器
+│   ├── backup.mjs          # 时间戳备份、失败全量回滚与恢复前安全备份
+│   ├── paths.mjs           # XDG / 各 Agent 根目录环境变量覆盖与 --home 隔离
+│   └── report.mjs          # 人类可读与 JSON 验证报告生成
+└── test/                   # 隔离 node:test 测试套件（绝不写入真实用户配置）
+```
+
+- **宁可拒绝绝不破坏配置**：遇到带注释的 OpenCode `.jsonc` 或流式/歧义 DSH YAML 时拒绝自动改写，改为返回 `manual` 计划并提供 `print --agent` 标准模板，避免丢失注释或密钥。
+- **最小改动与防泄露**：仅修改压缩相关键，绝不回显无关配置字段，防止终端日志泄露 API Key 或隐私设置。
+- **非交互安全门禁**：非交互环境下未显式传 `--yes` 时拒绝写文件；`restore` 覆盖现有文件前会先生成 `before-restore` 安全备份。
 
 默认策略面向 200,000 token 的模型窗口，自动压缩触发阈值为 190,000 token，压缩后保留 50,000 token 的原始上下文。OpenCode 和 DSH 可以应用触发阈值和保留量；对它们而言，上下文窗口是用于推导原生设置的输入。Codex CLI 还会把上下文窗口写入 `model_context_window`。Claude Code、Gemini CLI 和 Qwen Code 没有用户可配置的保留量设置，因此按部分支持处理：工具会设置它们的触发阈值，并把保留量报告为 `N/A`，而不会假装存在 50K 保留量。
 
@@ -226,6 +271,11 @@ node bin/agent-compact.mjs --help
 
 测试套件会隔离主目录和各代理的根目录环境变量，永远不会写入真实的用户配置。持续集成在 Ubuntu、Windows 和 macOS 上使用 Node.js 20、22 和 24 运行 `node --test` 和帮助命令。
 
-## 10. 许可证
+## 10. 路线图
+
+- 在 `docs/screenshots/` 下补充 `detect` / `plan` / `verify` 实际终端运行截图。
+- 持续跟进 Codex CLI、Claude Code、Gemini CLI 与 Qwen Code 后续新增的原生保留量配置支持。
+
+## 11. 许可证
 
 MIT。见 [LICENSE](LICENSE)。

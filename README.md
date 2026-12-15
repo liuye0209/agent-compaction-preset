@@ -1,4 +1,11 @@
+English | [简体中文](./README.zh-CN.md)
+
 # agent-compaction-preset
+
+[![CI](https://github.com/liuye0209/agent-compaction-preset/actions/workflows/ci.yml/badge.svg)](https://github.com/liuye0209/agent-compaction-preset/actions/workflows/ci.yml)
+[![Node.js >=20](https://img.shields.io/badge/Node.js-%3E%3D20-339933?style=flat-square&logo=node.js&logoColor=white)](#9-development-and-testing)
+[![Runtime Dependencies: Zero](https://img.shields.io/badge/Runtime_Deps-Zero-16A34A?style=flat-square)](#architecture--engineering-decisions)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](./LICENSE)
 
 `agent-compaction-preset` writes native context-compaction settings for several
 CLI coding agents from one shared policy. It does not proxy model requests,
@@ -6,6 +13,44 @@ install a runtime plugin, or manage provider accounts or API keys. It edits only
 the targeted compaction keys and never prints unrelated configuration values.
 It is a zero-runtime-dependency Node.js CLI (Node.js 20 or newer) that edits the
 configuration files the agents already use.
+
+## Demo & Output Preview (Placeholder)
+
+> **Recommended Screenshots to Add (`docs/screenshots/`)**:
+> - [ ] `cli-detect-plan.png`: Terminal output of `node bin/agent-compact.mjs detect` and `plan` across detected agents showing `full` vs `partial` support badges
+> - [ ] `cli-apply-verify.png`: Terminal output of `apply --yes` and `verify` confirming backup creation and effective trigger/retention values
+
+## Why & Key Features
+
+Every CLI coding agent encodes context compaction differently (JSON buffer tokens, YAML threshold ratios, TOML absolute limits) and exposes uneven capabilities—making manual tuning across multiple tools tedious and error-prone.
+
+- **Single Policy Across 6 Agents**: Derives native compaction parameters for OpenCode, DSH, Codex CLI, Claude Code, Gemini CLI, and Qwen Code from one shared `--context` / `--trigger` / `--keep` policy.
+- **Honest Capability Contracts (`full` vs `partial`)**: Reports `N/A` for retention on agents without a native retention key instead of pretending a 50K retention setting took effect.
+- **Transactional Apply & Safe Restore**: Validates every plan before writing, backs up existing configs, verifies post-write state, and rolls back the entire run on any failure.
+- **Zero Runtime Dependencies**: Pure Node.js 20+ ESM CLI with isolated cross-platform CI across Ubuntu, Windows, and macOS (Node 20, 22, 24).
+
+## Architecture & Engineering Decisions
+
+```text
+agent-compaction-preset/
+├── bin/agent-compact.mjs   # CLI entry point & exit-code contract (0 / 1 / 2)
+├── presets/default.json    # Shared default policy (200K window / 190K trigger / 50K keep)
+├── lib/
+│   ├── cli.mjs             # Argument parsing, interactive confirmation & --json output
+│   ├── policy.mjs          # Native trigger/retention derivation & cross-agent bounds validation
+│   ├── registry.mjs        # Agent discovery and support-level orchestration
+│   ├── agents/             # Per-agent adapters (OpenCode, DSH, Codex, Claude, Gemini, Qwen)
+│   ├── formats.mjs         # Targeted JSON / TOML / YAML parsing without clobbering unrelated keys
+│   ├── merge/              # Surgical config patchers
+│   ├── backup.mjs          # Timestamped backups, transactional rollback, and pre-restore safety copies
+│   ├── paths.mjs           # XDG / agent-specific env override and --home isolation
+│   └── report.mjs          # Human-readable & JSON verification reporters
+└── test/                   # Isolated node:test suite (never touches real user config files)
+```
+
+- **Refuse-Over-Corrupt File Handling**: Never rewrites `.jsonc` files with comments or ambiguous/flow-style YAML; emits a `manual` plan and prints a canonical template (`print --agent ...`) instead of risking silent data loss.
+- **Targeted Key Isolation**: Edits only compaction keys and never prints unrelated config keys, preventing accidental secret/API-key exposure in terminal logs.
+- **Non-Interactive Guardrail**: Refuses to mutate files without `--yes` in non-interactive sessions and creates timestamped safety backups before `restore` overwrites an existing target.
 
 The default policy targets a 200,000-token model window with a 190,000-token
 automatic compaction trigger and 50,000 tokens of retained raw context after
@@ -347,6 +392,11 @@ variables, and never writes to real user configurations. Continuous integration
 runs `node --test` and the help command on Ubuntu, Windows, and macOS with
 Node.js 20, 22, and 24.
 
-## 10. License
+## 10. Roadmap
+
+- Add real CLI screenshots (`detect`, `plan`, `verify`) under `docs/screenshots/`.
+- Track upstream retention-key support for Codex CLI, Claude Code, Gemini CLI, and Qwen Code as those CLIs evolve.
+
+## 11. License
 
 MIT. See [LICENSE](LICENSE).
