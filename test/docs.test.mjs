@@ -2,8 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const readme = fs.readFileSync(new URL('../README.md', import.meta.url), 'utf8');
-const zh = fs.readFileSync(new URL('../README.zh-CN.md', import.meta.url), 'utf8');
+const readme = fs.readFileSync(new URL('../README.md', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+const zh = fs.readFileSync(new URL('../README.zh-CN.md', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+
+function extractNumberedHeadings(markdown) {
+  return [...markdown.matchAll(/^##\s+(\d+)\.\s+(.+)$/gm)].map((match) => ({
+    number: Number(match[1]),
+    title: match[2].trim(),
+  }));
+}
 
 test('README documents every agent and the default policy', () => {
   for (const name of ['OpenCode', 'DSH', 'Codex', 'Claude Code', 'Gemini CLI', 'Qwen Code']) {
@@ -17,20 +24,27 @@ test('README documents every agent and the default policy', () => {
 });
 
 test('README has the required sections and exact capability rows', () => {
-  for (const heading of [
-    '## 1. Capability matrix',
-    '## 2. Quick start',
-    '## 3. Commands and options',
-    '## 4. Exact values written',
-    '## 5. Full vs partial support',
-    '## 6. Backup, verify, and restore',
-    '## 7. Manual template for OpenCode JSONC',
-    '## 8. Limitations',
-    '## 9. Development and testing',
-    '## 10. License',
+  for (const pattern of [
+    /^##\s+\d+\.\s+Capability matrix$/m,
+    /^##\s+\d+\.\s+Quick start$/m,
+    /^##\s+\d+\.\s+Commands and options$/m,
+    /^##\s+\d+\.\s+Exact values written$/m,
+    /^##\s+\d+\.\s+Full vs partial support$/m,
+    /^##\s+\d+\.\s+Backup, verify, and restore$/m,
+    /^##\s+\d+\.\s+Manual template for OpenCode JSONC$/m,
+    /^##\s+\d+\.\s+Limitations$/m,
+    /^##\s+\d+\.\s+Development and testing$/m,
+    /^##\s+\d+\.\s+Roadmap$/m,
+    /^##\s+\d+\.\s+License$/m,
   ]) {
-    assert.ok(readme.includes(heading), `missing ${heading}`);
+    assert.match(readme, pattern);
   }
+
+  const headings = extractNumberedHeadings(readme);
+  assert.deepEqual(
+    headings.map((h) => h.number),
+    headings.map((_, index) => index + 1),
+  );
 
   for (const row of [
     '| OpenCode | `full` | `compaction.auto: true`, `compaction.buffer: 10000` (190K effective on a 200K window) | `compaction.keep.tokens: 50000` | `~/.config/opencode/opencode.json` |',
@@ -43,8 +57,10 @@ test('README has the required sections and exact capability rows', () => {
     assert.ok(readme.includes(row), `missing capability row ${row}`);
   }
 
-  assert.match(readme, /sections 7 and 8/);
-  assert.doesNotMatch(readme, /sections 8 and 9/);
+  const manualSection = headings.find((h) => h.title === 'Manual template for OpenCode JSONC')?.number;
+  const limitationsSection = headings.find((h) => h.title === 'Limitations')?.number;
+  assert.ok(manualSection && limitationsSection);
+  assert.match(readme, new RegExp(`sections ${manualSection} and ${limitationsSection}`));
   assert.match(readme, /95% of/);
   assert.match(readme, /`--context`/);
   assert.match(readme, /`--trigger`/);
@@ -58,20 +74,34 @@ test('README has the required sections and exact capability rows', () => {
 });
 
 test('Chinese README has the same sections and capability rows', () => {
-  for (const heading of [
-    '## 1. 能力矩阵',
-    '## 2. 快速开始',
-    '## 3. 命令和选项',
-    '## 4. 写入的确切值',
-    '## 5. 完整支持与部分支持',
-    '## 6. 备份、验证和恢复',
-    '## 7. OpenCode JSONC 手动模板',
-    '## 8. 限制',
-    '## 9. 开发和测试',
-    '## 10. 许可证',
+  for (const pattern of [
+    /^##\s+\d+\.\s+能力矩阵$/m,
+    /^##\s+\d+\.\s+快速开始$/m,
+    /^##\s+\d+\.\s+命令和选项$/m,
+    /^##\s+\d+\.\s+写入的确切值$/m,
+    /^##\s+\d+\.\s+完整支持与部分支持$/m,
+    /^##\s+\d+\.\s+备份、验证和恢复$/m,
+    /^##\s+\d+\.\s+OpenCode JSONC 手动模板$/m,
+    /^##\s+\d+\.\s+限制$/m,
+    /^##\s+\d+\.\s+开发和测试$/m,
+    /^##\s+\d+\.\s+路线图$/m,
+    /^##\s+\d+\.\s+许可证$/m,
   ]) {
-    assert.ok(zh.includes(heading), `missing ${heading}`);
+    assert.match(zh, pattern);
   }
+
+  const enHeadings = extractNumberedHeadings(readme);
+  const zhHeadings = extractNumberedHeadings(zh);
+  assert.deepEqual(
+    zhHeadings.map((h) => h.number),
+    zhHeadings.map((_, index) => index + 1),
+  );
+  assert.equal(zhHeadings.length, enHeadings.length);
+
+  const zhManualSection = zhHeadings.find((h) => h.title === 'OpenCode JSONC 手动模板')?.number;
+  const zhLimitationsSection = zhHeadings.find((h) => h.title === '限制')?.number;
+  assert.ok(zhManualSection && zhLimitationsSection);
+  assert.match(zh, new RegExp(`第 ${zhManualSection} 节和第 ${zhLimitationsSection} 节`));
 
   for (const row of [
     '| OpenCode | `full` | `compaction.auto: true`、`compaction.buffer: 10000`（在 200K 窗口上有效触发为 190K） | `compaction.keep.tokens: 50000` | `~/.config/opencode/opencode.json` |',
