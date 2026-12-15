@@ -110,7 +110,7 @@ node bin/agent-compact.mjs restore --latest --yes
 | `--file <path>` | 恢复指定的一个 `.bak-agent-compact-*` 备份。 |
 | `--json` | 输出机器可读的 JSON，而不是人类可读报告。 |
 | `--home <path>` | 覆盖主目录。 |
-| `--no-color` | 禁用 ANSI 颜色。 |
+| `--no-color` | 禁用 ANSI 颜色（设置了 `NO_COLOR` 环境变量时同样禁用）。 |
 | `--version` | 打印版本。 |
 | `--help` | 打印帮助。 |
 

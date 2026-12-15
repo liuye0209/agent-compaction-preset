@@ -137,7 +137,7 @@ when a selected agent has no configuration file yet.
 | `--file <path>` | Restore one explicit `.bak-agent-compact-*` backup. |
 | `--json` | Print machine-readable JSON instead of the human report. |
 | `--home <path>` | Override the home directory. |
-| `--no-color` | Disable ANSI colors. |
+| `--no-color` | Disable ANSI colors (also disabled when the `NO_COLOR` environment variable is set). |
 | `--version` | Print the version. |
 | `--help` | Print help. |
 
